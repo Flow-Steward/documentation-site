@@ -10,6 +10,7 @@ export function initConsent(config = {}) {
 
 async function run(config) {
   const id = /^G-[A-Z0-9]+$/.test(config.measurementId || '') ? config.measurementId : '';
+  const clarityId = /^[a-z0-9]+$/i.test(config.clarityId || '') ? config.clarityId : '';
   const domain = config.domain || location.hostname;
   const cookieName = 'fs_consent';
   const rawConsent = () => document.cookie.split('; ').find(row => row.startsWith(`${cookieName}=`)) || '';
@@ -26,6 +27,7 @@ async function run(config) {
     // Stop the existing tag before any consent update could send a cookieless ping.
     if (id) window[`ga-disable-${id}`] = !granted;
     if (!granted && tracking) {
+      if (clarityId) window.clarity('consentv2', {ad_Storage:'denied', analytics_Storage:'denied'});
       location.reload();
       return;
     }
@@ -33,8 +35,9 @@ async function run(config) {
       window.wp_set_consent('statistics', granted ? 'allow' : 'deny');
       window.wp_set_consent('marketing', 'deny');
     }
-    if (!granted || !id || tracking) return;
+    if (!granted || (!id && !clarityId) || tracking) return;
     tracking = true;
+    if (id) {
     window.gtag = gtag;
     gtag('consent', 'default', {...denyAds, analytics_storage: 'denied'});
     gtag('consent', 'update', {...denyAds, analytics_storage: 'granted'});
@@ -53,6 +56,16 @@ async function run(config) {
     script.async = true;
     script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
     document.head.append(script);
+    }
+    if (clarityId) {
+      document.querySelectorAll('form').forEach(form=>form.setAttribute('data-clarity-mask','true'));
+      window.clarity = window.clarity || function() {(window.clarity.q = window.clarity.q || []).push(arguments);};
+      window.clarity('consentv2', {ad_Storage:'denied', analytics_Storage:'granted'});
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = `https://www.clarity.ms/tag/${encodeURIComponent(clarityId)}`;
+      document.head.append(script);
+    }
   }
   const links = (config.policyLinks || []).filter(link => /^https:\/\//.test(link.url));
   const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -60,6 +73,7 @@ async function run(config) {
   function pauseOnChangedChoice() {
     const changed = rawConsent() !== observed;
     if (changed && id) window[`ga-disable-${id}`] = true;
+    if (changed && tracking && clarityId) window.clarity('consentv2', {ad_Storage:'denied', analytics_Storage:'denied'});
     return changed;
   }
   function synchronize() {
@@ -89,13 +103,13 @@ async function run(config) {
       necessary: {enabled: true, readOnly: true},
       analytics: {
         enabled: false,
-        autoClear: {cookies: [{name: /^_ga(?:_|$)/, domain: `.${domain}`}, {name: /^_ga(?:_|$)/, domain: location.hostname}]},
+        autoClear: {cookies: [{name: /^_ga(?:_|$)/, domain: `.${domain}`}, {name: /^_ga(?:_|$)/, domain: location.hostname}, {name:/^_cl(?:ck|sk)$/, domain:`.${domain}`}, {name:/^_cl(?:ck|sk)$/, domain:location.hostname}]},
       },
     },
     language: {default: 'en', translations: {en: {
       consentModal: {
         title: 'Your privacy, your choice',
-        description: 'We use necessary storage to keep the site working and remember your choice. With your permission, Google Analytics helps us understand how the website and documentation are used. You can change your choice at any time in Cookie settings.',
+        description: 'We use necessary storage to keep the site working and remember your choice. With your permission, Google Analytics helps us understand how the website and documentation are used; Microsoft Clarity provides heatmaps and session recordings on the website and documentation. You can change your choice at any time in Cookie settings.',
         acceptAllBtn: 'Accept analytics', acceptNecessaryBtn: 'Reject', showPreferencesBtn: 'Settings',
         ...(footer ? {footer} : {}),
       },
@@ -104,7 +118,7 @@ async function run(config) {
         sections: [
           {description: 'UAB Seek Around, Lithuania, operates flowsteward.org and docs.flowsteward.org. Your choice is shared across these two sites and remembered for 180 days. Rejecting analytics does not limit access to the website or documentation.'},
           {title: 'Necessary', description: 'Always active. The fs_consent cookie remembers your privacy choice. WordPress also uses necessary login and security cookies when you access the administration area. Documentation may store interface preferences in your browser.', linkedCategory: 'necessary'},
-          {title: 'Analytics', description: 'Optional. Google Analytics measures page visits and interactions on flowsteward.org and docs.flowsteward.org. Its tag is blocked until you accept. We configure _ga and _ga_* cookies for up to 180 days; browsers may shorten this. Withdrawing consent stops analytics and removes its accessible cookies. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses information</a>.', linkedCategory: 'analytics'},
+          {title: 'Analytics', description: 'Optional. Google Analytics measures page visits and interactions on flowsteward.org and docs.flowsteward.org. Google Analytics and Microsoft Clarity tags are blocked until you accept. Clarity records interactions on the website and documentation with form content masked; advertising storage stays denied. We configure _ga and _ga_* cookies for up to 180 days; browsers may shorten this. Withdrawing consent stops analytics and removes its accessible cookies. <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">How Google uses information</a>.', linkedCategory: 'analytics'},
           ...(footer ? [{title: 'More information', description: footer}] : []),
         ],
       },

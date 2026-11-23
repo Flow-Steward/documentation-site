@@ -98,7 +98,7 @@ function SearchPageContent() {
             "col--9": Array.isArray(searchContextByPaths),
             "col--12": !Array.isArray(searchContextByPaths),
         })}>
-            <div className="docs-results-search-field">
+            <div className="docs-results-search-field" data-clarity-mask="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               <input ref={searchInput} type="search" name="q" aria-label="Search" onChange={handleSearchInputChange} value={searchQuery} autoComplete="off" autoFocus/>
               <button type="button" className="docs-results-search-clear" aria-label="Clear search" hidden={!searchQuery} onClick={() => { setSearchQuery(""); searchInput.current?.focus(); }}>

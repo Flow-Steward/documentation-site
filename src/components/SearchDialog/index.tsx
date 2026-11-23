@@ -31,7 +31,7 @@ export default function SearchDialog() {
   </button>
   <dialog ref={dialog} id="documentation-search-dialog" className={styles.dialog} aria-labelledby="documentation-search-heading">
    <h2 id="documentation-search-heading" className={styles.hiddenLabel}>Search documentation</h2>
-   <div className={styles.search}
+   <div className={styles.search} data-clarity-mask="true"
      onMouseDownCapture={event => {if ((event.target as Element).closest('[class*="searchClearButton"]')) event.preventDefault();}}
      onChangeCapture={event => {if (event.target instanceof HTMLInputElement) setQuery(event.target.value);}}
      onClickCapture={event => {if ((event.target as Element).closest('[class*="searchClearButton"]')) {setQuery(''); queueMicrotask(() => dialog.current?.querySelector<HTMLInputElement>('input')?.focus());}}}>

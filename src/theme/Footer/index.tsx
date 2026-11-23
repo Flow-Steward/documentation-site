@@ -15,6 +15,11 @@ export default function Footer(): ReactNode {
         <nav aria-label="Product"><h2>Product</h2>{[['Quick start','/docs/user/getting-started'],['Docs','/docs/intro'],['Workflow Library','https://flowsteward.org/workflows/'],['Extension Registry','https://flowsteward.org/extensions/'],['MCP servers','https://flowsteward.org/mcp/']].map(([label,to])=><Link key={to} to={to} target="_self">{label}</Link>)}</nav>
         <nav aria-label="Documentation"><h2>Documentation</h2>{groups.slice(0,2).flatMap(group=>group.items ?? []).map((item,i)=><Link key={i} to={item.to || item.href || '#'}>{item.label}</Link>)}</nav>
         <nav aria-label="Resources"><h2>Resources</h2>{groups.slice(2).flatMap(group=>group.items ?? []).map((item,i)=><Link key={i} to={item.to || item.href || '#'}>{item.label}</Link>)}<a href="https://github.com/Flow-Steward/flow-steward-app">GitHub</a></nav>
+        <nav aria-label="Legal"><h2>Legal</h2>{[
+          ['Privacy Policy','https://flowsteward.org/privacy-policy/'],
+          ['Cookie Policy','https://flowsteward.org/cookie-policy/'],
+          ['Terms and Conditions','https://flowsteward.org/terms-and-conditions/'],
+        ].map(([label,href])=><a key={href} href={href}>{label}</a>)}</nav>
       </div>
     </div><div className={styles.bottom}><span>© {new Date().getFullYear()} Flow Steward contributors · License: <a href="https://github.com/Flow-Steward/flow-steward-app/blob/main/LICENSE">Apache-2.0</a></span><span><img src={useBaseUrl('/img/eu-flag.svg')} alt="European Union flag" width="16" height="12" /> Built in Lithuania, EU</span></div></div>
   </footer>;
