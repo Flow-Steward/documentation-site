@@ -14,7 +14,9 @@ export default function Footer(): ReactNode {
       <div className={styles.columns}>
         <nav aria-label="Product"><h2>Product</h2>{[['Quick start','/docs/user/getting-started'],['Docs','/docs/intro'],['Workflow Library','https://flowsteward.org/workflows/'],['Extension Registry','https://flowsteward.org/extensions/'],['MCP servers','https://flowsteward.org/mcp/']].map(([label,to])=><Link key={to} to={to} target="_self">{label}</Link>)}</nav>
         <nav aria-label="Documentation"><h2>Documentation</h2>{groups.slice(0,2).flatMap(group=>group.items ?? []).map((item,i)=><Link key={i} to={item.to || item.href || '#'}>{item.label}</Link>)}</nav>
-        <nav aria-label="Resources"><h2>Resources</h2>{groups.slice(2).flatMap(group=>group.items ?? []).map((item,i)=><Link key={i} to={item.to || item.href || '#'}>{item.label}</Link>)}<a href="https://github.com/Flow-Steward/flow-steward-app">GitHub</a></nav>
+        <nav aria-label="Resources"><h2>Resources</h2>{groups.slice(2).flatMap(group=>group.items ?? []).map((item,i)=><Link key={i} to={item.to || item.href || '#'}>{item.label}</Link>)}<a href="https://github.com/Flow-Steward/flow-steward-app">GitHub</a>
+          <a className={styles.business} href="https://flowsteward.com/?utm_source=flowsteward.org&amp;utm_medium=referral&amp;utm_content=footer">Flow Steward for <span className={styles.businessLastWord}>business<svg className={styles.businessArrow} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></span></a>
+        </nav>
         <nav aria-label="Legal"><h2>Legal</h2>{[
           ['Privacy Policy','https://flowsteward.org/privacy-policy/'],
           ['Cookie Policy','https://flowsteward.org/cookie-policy/'],
