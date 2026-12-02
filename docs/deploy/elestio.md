@@ -81,6 +81,70 @@ Elestio kept that literal text as the password. Template import expanded it in
 the tested deployment; verify that the current import generates values.
 The generated password values are secrets; do not copy them into Git.
 
+## Check DNS before connecting an OAuth provider
+
+If your public Flow Steward domain is a CNAME to the Elestio VM hostname,
+verify that the application container resolves it to public addresses. The
+website can open in a browser while Docker receives a loopback address from
+the VM's resolver. In Shopify setup, that can produce **The configured
+hostname must resolve to an allowed public address** when you register the
+OAuth Redirect URI.
+
+Open the Elestio VM terminal or connect over SSH. Use `docker ps` to find the
+application container. The Elestio Compact template uses the `compact` service.
+For a Scalable installation on an Elestio VM, use the `fs-app` service.
+
+Replace the hostnames and the container name with those from your deployment.
+Use the hostname from the configured public HTTPS URL for `public_host` and
+the CNAME target for `vm_host`.
+
+```bash
+public_host=flow-steward.example.com
+vm_host=your-vm.vm.elestio.app
+app_container=your-application-container
+
+docker exec -i "$app_container" python - "$public_host" <<'PY'
+import ipaddress
+import socket
+import sys
+
+records = socket.getaddrinfo(sys.argv[1], 443, proto=socket.IPPROTO_TCP)
+for address in sorted({record[4][0] for record in records}):
+    print(address, "public=" + str(ipaddress.ip_address(address).is_global))
+PY
+```
+
+All returned addresses should be public. If you see `127.0.1.1` or another
+loopback address, compare the VM resolver with public DNS. These commands
+assume the VM uses the `systemd-resolved` DNS stub at `127.0.0.53`.
+
+```bash
+grep -nF "$vm_host" /etc/hosts
+dig +noall +answer @127.0.0.53 "$public_host" A
+dig +noall +answer @1.1.1.1 "$vm_host" A
+```
+
+If `/etc/hosts` maps the full Elestio hostname to `127.0.1.1`, the VM
+resolver returns that address, and public DNS returns a public IP, back up
+the VM's hosts file and edit the matching line.
+
+```bash
+sudo cp -a /etc/hosts "/etc/hosts.before-oauth.$(date +%Y%m%d-%H%M%S)"
+sudoedit /etc/hosts
+```
+
+For example, change `127.0.1.1 your-vm.vm.elestio.app your-vm` to
+`127.0.1.1 your-vm`, keeping the VM's short hostname. If provisioning
+manages this file, make the equivalent change in its persistent configuration
+so the entry stays corrected after reboot. See
+[cloud-init's hosts file settings](https://cloudinit.readthedocs.io/en/latest/reference/modules.html#update-etc-hosts).
+
+Run `sudo resolvectl flush-caches`, then repeat the container check. Once it
+returns only public addresses, select **Retry redirect registration** in
+Flow Steward. Confirm the warning clears and the redirect URI is ready to copy
+into Shopify's allowed redirection URLs. This DNS correction does not require
+a Flow Steward restart.
+
 ## Create the first administrator
 
 Open the pipeline logs and find `Flow Steward has no administrator yet`.
